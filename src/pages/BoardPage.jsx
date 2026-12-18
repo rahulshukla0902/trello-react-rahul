@@ -49,7 +49,6 @@ function BoardPage() {
         setBoard(boardData);
         setLists(listsWithCards);
       } catch (error) {
-        console.error("Error fetching board data:", error);
         setError("Unable to load this board. Please try again.");
       } finally {
         setLoading(false);
@@ -71,7 +70,6 @@ function BoardPage() {
 
       return true;
     } catch (error) {
-      console.error("Error creating list:", error);
       message.error("Unable to create list. Please try again.");
 
       return false;
@@ -90,7 +88,6 @@ function BoardPage() {
 
       message.success("List archived successfully!");
     } catch (error) {
-      console.error("Error archiving list:", error);
       message.error("Unable to archive list. Please try again.");
     } finally {
       setArchivingListId(null);
@@ -118,7 +115,6 @@ function BoardPage() {
 
       return true;
     } catch (error) {
-      console.error("Error creating card:", error);
       message.error("Unable to create card. Please try again.");
 
       return false;
@@ -146,7 +142,6 @@ function BoardPage() {
 
       message.success("Card deleted successfully!");
     } catch (error) {
-      console.error("Error deleting card:", error);
       message.error("Unable to delete card. Please try again.");
     } finally {
       setDeletingCardId(null);
@@ -154,42 +149,59 @@ function BoardPage() {
   };
 
   if (loading) {
-    return <Spin size="large" />;
+    return <Spin size="large" description="Loading..." fullscreen />;
   }
 
   if (error) {
-    return <Alert message={error} type="error" />;
+    return <Alert title={error} type="error" />;
+  }
+
+  if (!board) {
+    return (
+      <>
+        <title>Loading...</title>
+        <div style={{ padding: "24px" }}>
+          <Title level={2}>Loading...</Title>
+        </div>
+      </>
+    );
   }
 
   return (
-    <div style={{ padding: "24px" }}>
-      <Title level={2}>{board.name}</Title>
+    <>
+      <title>{board.name}</title>
+      <div style={{ padding: "24px" }}>
+        <Title level={2}>{board.name}</Title>
 
-      {lists.length === 0 ? (
-        <>
-          <CreateListForm onCreate={handleCreateList} loading={creatingList} />
-          <Empty description="This board has no lists yet" />
-        </>
-      ) : (
-        <BoardList
-          lists={lists}
-          creatingList={creatingList}
-          onCreateList={handleCreateList}
-          onArchiveList={handleArchiveList}
-          archivingListId={archivingListId}
-          onCreateCard={handleCreateCard}
-          creatingCardListId={creatingCardListId}
-          onDeleteCard={handleDeleteCard}
-          deletingCardId={deletingCardId}
-          onCardClick={setSelectedCard}
+        {lists.length === 0 ? (
+          <>
+            <CreateListForm
+              onCreate={handleCreateList}
+              loading={creatingList}
+            />
+            <Empty description="This board has no lists yet" />
+          </>
+        ) : (
+          <BoardList
+            lists={lists}
+            creatingList={creatingList}
+            onCreateList={handleCreateList}
+            onArchiveList={handleArchiveList}
+            archivingListId={archivingListId}
+            onCreateCard={handleCreateCard}
+            creatingCardListId={creatingCardListId}
+            onDeleteCard={handleDeleteCard}
+            deletingCardId={deletingCardId}
+            onCardClick={setSelectedCard}
+          />
+        )}
+
+        <CardDetailsModal
+          card={selectedCard}
+          onClose={() => setSelectedCard(null)}
         />
-      )}
-
-      <CardDetailsModal
-        card={selectedCard}
-        onClose={() => setSelectedCard(null)}
-      />
-    </div>
+      </div>
+    </>
   );
 }
 

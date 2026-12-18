@@ -22,7 +22,6 @@ function BoardsPage() {
         setBoards(data);
       } catch (error) {
         setError("Unable to fetch boards. Please try again.");
-        console.error(error);
       } finally {
         setLoading(false);
       }
@@ -43,7 +42,6 @@ function BoardsPage() {
 
       return true;
     } catch (error) {
-      console.error("Error creating board:", error);
       message.error("Unable to create board. Please try again.");
 
       return false;
@@ -53,49 +51,52 @@ function BoardsPage() {
   };
 
   if (loading) {
-    return <Spin size="large" />;
+    return <Spin size="large" description="Loading..." fullscreen />;
   }
 
   if (error) {
-    return <Alert message={error} type="error" />;
+    return <Alert title={error} type="error" />;
   }
 
   return (
-    <div style={{ padding: "24px" }}>
-      <div
-        style={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          marginBottom: "24px",
-        }}
-      >
-        <Title level={2} style={{ margin: 0 }}>
-          My Boards
-        </Title>
-
-        <Button
-          type="primary"
-          icon={<PlusOutlined />}
-          onClick={() => setModalOpen(true)}
+    <>
+      <title>Boards Page</title>
+      <div style={{ padding: "24px" }}>
+        <div
+          style={{
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center",
+            marginBottom: "24px",
+          }}
         >
-          Create Board
-        </Button>
+          <Title level={2} style={{ margin: 0 }}>
+            My Boards
+          </Title>
+
+          <Button
+            type="primary"
+            icon={<PlusOutlined />}
+            onClick={() => setModalOpen(true)}
+          >
+            Create Board
+          </Button>
+        </div>
+
+        {boards.length === 0 ? (
+          <Empty description="No boards found" />
+        ) : (
+          <BoardGrid boards={boards} />
+        )}
+
+        <CreateBoardModal
+          open={modalOpen}
+          onCancel={() => setModalOpen(false)}
+          onCreate={handleCreateBoard}
+          loading={creating}
+        />
       </div>
-
-      {boards.length === 0 ? (
-        <Empty description="No boards found" />
-      ) : (
-        <BoardGrid boards={boards} />
-      )}
-
-      <CreateBoardModal
-        open={modalOpen}
-        onCancel={() => setModalOpen(false)}
-        onCreate={handleCreateBoard}
-        loading={creating}
-      />
-    </div>
+    </>
   );
 }
 

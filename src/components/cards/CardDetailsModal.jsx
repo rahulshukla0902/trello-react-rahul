@@ -55,7 +55,6 @@ function CardDetailsModal({ card, onClose }) {
         const data = await getChecklists(card.id);
         setChecklists(data);
       } catch (error) {
-        console.error(error);
         setError("Unable to load checklists.");
       } finally {
         setLoading(false);
@@ -81,7 +80,6 @@ function CardDetailsModal({ card, onClose }) {
 
       message.success("Checklist created!");
     } catch (error) {
-      console.error(error);
       message.error("Unable to create checklist.");
     } finally {
       setCreating(false);
@@ -99,7 +97,6 @@ function CardDetailsModal({ card, onClose }) {
 
       message.success("Checklist deleted!");
     } catch (error) {
-      console.error(error);
       message.error("Unable to delete checklist.");
     } finally {
       setDeletingChecklistId(null);
@@ -135,7 +132,6 @@ function CardDetailsModal({ card, onClose }) {
 
       message.success("Item created!");
     } catch (error) {
-      console.error(error);
       message.error("Unable to create item.");
     } finally {
       setCreatingItemId(null);
@@ -164,7 +160,6 @@ function CardDetailsModal({ card, onClose }) {
 
       message.success("Item deleted!");
     } catch (error) {
-      console.error(error);
       message.error("Unable to delete item.");
     } finally {
       setDeletingCheckitemId(null);
@@ -195,7 +190,6 @@ function CardDetailsModal({ card, onClose }) {
         ),
       );
     } catch (error) {
-      console.error(error);
       message.error("Unable to update item.");
     } finally {
       setUpdatingCheckitemId(null);
@@ -234,7 +228,7 @@ function CardDetailsModal({ card, onClose }) {
 
       {loading && <Spin />}
 
-      {error && <Alert type="error" message={error} showIcon />}
+      {error && <Alert type="error" title={error} showIcon />}
 
       {!loading && !error && checklists.length === 0 && (
         <Empty description="No checklists yet" />
