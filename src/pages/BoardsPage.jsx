@@ -60,7 +60,7 @@ function BoardsPage() {
 
   return (
     <>
-      <title>Boards Page</title>
+      <title>Home</title>
       <div style={{ padding: "24px" }}>
         <div
           style={{

@@ -1,10 +1,11 @@
 import axios from "axios";
+import { config } from "../config/config";
 
 const axiosInstance = axios.create({
-  baseURL: import.meta.env.VITE_BASE_URL,
+  baseURL: config.url,
   params: {
-    key: import.meta.env.VITE_API_KEY,
-    token: import.meta.env.VITE_TOKEN,
+    key: config.key,
+    token: config.token,
   },
 });
 
