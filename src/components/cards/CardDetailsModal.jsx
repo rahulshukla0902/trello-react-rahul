@@ -5,7 +5,6 @@ import {
   Spin,
   Empty,
   Alert,
-  List,
   Input,
   Button,
   Popconfirm,
@@ -16,114 +15,101 @@ import {
 
 import { DeleteOutlined, PlusOutlined } from "@ant-design/icons";
 
+import { useDispatch, useSelector } from "react-redux";
 import {
-  getChecklists,
-  createChecklist,
-  deleteChecklist,
-} from "../../api/checklistApi";
-
-import {
-  createCheckitem,
-  deleteCheckitem,
-  updateCheckitemState,
-} from "../../api/checkitemApi";
+  addCheckitem,
+  addChecklist,
+  clearCardDetails,
+  fetchChecklists,
+  removeCheckitem,
+  removeChecklist,
+  updateCheckitem,
+} from "../../redux/slices/cardDetailsSlice";
 
 const { Title, Text } = Typography;
 
 function CardDetailsModal({ card, onClose }) {
-  const [checklists, setChecklists] = useState([]);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
+  const dispatch = useDispatch();
+
+  const {
+    checklists,
+    loading,
+    error,
+    creating,
+    deletingChecklistId,
+    creatingItemId,
+    deletingCheckitemId,
+    updatingCheckitemId,
+  } = useSelector((state) => state.cardDetails);
 
   const [checklistName, setChecklistName] = useState("");
   const [checkitemInputs, setCheckitemInputs] = useState({});
 
-  const [creating, setCreating] = useState(false);
-  const [creatingItemId, setCreatingItemId] = useState(null);
-  const [deletingChecklistId, setDeletingChecklistId] = useState(null);
-  const [deletingCheckitemId, setDeletingCheckitemId] = useState(null);
-  const [updatingCheckitemId, setUpdatingCheckitemId] = useState(null);
-
   useEffect(() => {
-    if (!card) return;
+    if (!card?.id) {
+      dispatch(clearCardDetails());
+      return;
+    }
 
-    const fetchChecklists = async () => {
-      setLoading(true);
-      setError("");
+    dispatch(clearCardDetails());
+    dispatch(fetchChecklists(card.id));
 
-      try {
-        const data = await getChecklists(card.id);
-        setChecklists(data);
-      } catch (error) {
-        setError("Unable to load checklists.");
-      } finally {
-        setLoading(false);
-      }
+    setChecklistName("");
+    setCheckitemInputs({});
+
+    return () => {
+      dispatch(clearCardDetails());
     };
+  }, [card?.id, dispatch]);
 
-    fetchChecklists();
-  }, [card]);
-
-  // Create a checklist
   const handleCreate = async () => {
     const trimmedName = checklistName.trim();
 
     if (!trimmedName) return;
 
-    setCreating(true);
-
     try {
-      const newChecklist = await createChecklist(card.id, trimmedName);
+      await dispatch(
+        addChecklist({
+          cardId: card.id,
+          name: trimmedName,
+        }),
+      ).unwrap();
 
-      setChecklists((prev) => [...prev, newChecklist]);
       setChecklistName("");
 
       message.success("Checklist created!");
     } catch (error) {
       message.error("Unable to create checklist.");
-    } finally {
-      setCreating(false);
     }
   };
 
-  // Delete a checklist
   const handleDeleteChecklist = async (checklistId) => {
-    setDeletingChecklistId(checklistId);
-
     try {
-      await deleteChecklist(card.id, checklistId);
-
-      setChecklists((prev) => prev.filter((item) => item.id !== checklistId));
+      await dispatch(
+        removeChecklist({
+          cardId: card.id,
+          checklistId,
+        }),
+      ).unwrap();
 
       message.success("Checklist deleted!");
     } catch (error) {
       message.error("Unable to delete checklist.");
-    } finally {
-      setDeletingChecklistId(null);
     }
   };
 
-  // Create a checkitem
   const handleCreateCheckitem = async (checklistId) => {
     const name = checkitemInputs[checklistId]?.trim();
 
     if (!name) return;
 
-    setCreatingItemId(checklistId);
-
     try {
-      const newItem = await createCheckitem(checklistId, name);
-
-      setChecklists((prev) =>
-        prev.map((checklist) =>
-          checklist.id === checklistId
-            ? {
-                ...checklist,
-                checkItems: [...(checklist.checkItems || []), newItem],
-              }
-            : checklist,
-        ),
-      );
+      await dispatch(
+        addCheckitem({
+          checklistId,
+          name,
+        }),
+      ).unwrap();
 
       setCheckitemInputs((prev) => ({
         ...prev,
@@ -133,66 +119,38 @@ function CardDetailsModal({ card, onClose }) {
       message.success("Item created!");
     } catch (error) {
       message.error("Unable to create item.");
-    } finally {
-      setCreatingItemId(null);
     }
   };
 
-  // Delete a checkitem
   const handleDeleteCheckitem = async (checklistId, checkitemId) => {
-    setDeletingCheckitemId(checkitemId);
-
     try {
-      await deleteCheckitem(checklistId, checkitemId);
-
-      setChecklists((prev) =>
-        prev.map((checklist) =>
-          checklist.id === checklistId
-            ? {
-                ...checklist,
-                checkItems: checklist.checkItems.filter(
-                  (item) => item.id !== checkitemId,
-                ),
-              }
-            : checklist,
-        ),
-      );
+      await dispatch(
+        removeCheckitem({
+          checklistId,
+          checkitemId,
+        }),
+      ).unwrap();
 
       message.success("Item deleted!");
     } catch (error) {
       message.error("Unable to delete item.");
-    } finally {
-      setDeletingCheckitemId(null);
     }
   };
 
-  // Check or uncheck a checkitem
   const handleToggleCheckitem = async (checklistId, item, checked) => {
-    setUpdatingCheckitemId(item.id);
-
     const newState = checked ? "complete" : "incomplete";
 
     try {
-      await updateCheckitemState(card.id, checklistId, item.id, newState);
-
-      setChecklists((prev) =>
-        prev.map((checklist) =>
-          checklist.id === checklistId
-            ? {
-                ...checklist,
-                checkItems: checklist.checkItems.map((checkitem) =>
-                  checkitem.id === item.id
-                    ? { ...checkitem, state: newState }
-                    : checkitem,
-                ),
-              }
-            : checklist,
-        ),
-      );
+      await dispatch(
+        updateCheckitem({
+          cardId: card.id,
+          checklistId,
+          checkitemId: item.id,
+          state: newState,
+        }),
+      ).unwrap();
     } catch (error) {
       message.error("Unable to update item.");
-    } finally {
-      setUpdatingCheckitemId(null);
     }
   };
 
@@ -271,7 +229,6 @@ function CardDetailsModal({ card, onClose }) {
               </Popconfirm>
             </div>
 
-            {/* Display checkitems */}
             {(checklist.checkItems || []).map((item) => (
               <div
                 key={item.id}

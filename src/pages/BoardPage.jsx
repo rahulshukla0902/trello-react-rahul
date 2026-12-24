@@ -9,62 +9,50 @@ import { getCards, createCard, deleteCard } from "../api/cardApi";
 import CardDetailsModal from "../components/cards/CardDetailsModal";
 import CreateListForm from "../components/lists/CreateListForm";
 
+import { useDispatch, useSelector } from "react-redux";
+import {
+  addCard,
+  addList,
+  archiveBoardList,
+  clearBoard,
+  fetchBoardData,
+  removeCard,
+} from "../redux/slices/boardSlice";
+
 const { Title } = Typography;
 
 function BoardPage() {
+  const dispatch = useDispatch();
+
   const { boardId } = useParams();
 
-  const [board, setBoard] = useState(null);
-  const [lists, setLists] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-  const [creatingList, setCreatingList] = useState(false);
-  const [archivingListId, setArchivingListId] = useState(null);
-  const [creatingCardListId, setCreatingCardListId] = useState(null);
-  const [deletingCardId, setDeletingCardId] = useState(null);
+  const {
+    board,
+    lists,
+    loading,
+    error,
+
+    creatingList,
+    archivingListId,
+    creatingCardListId,
+    deletingCardId,
+  } = useSelector((state) => state.board);
+
   const [selectedCard, setSelectedCard] = useState(null);
 
   useEffect(() => {
-    const fetchBoardData = async () => {
-      setLoading(true);
-      setError("");
+    dispatch(fetchBoardData(boardId));
 
-      try {
-        const [boardData, listsData] = await Promise.all([
-          getBoard(boardId),
-          getLists(boardId),
-        ]);
-
-        const listsWithCards = await Promise.all(
-          listsData.map(async (list) => {
-            const cards = await getCards(list.id);
-
-            return {
-              ...list,
-              cards,
-            };
-          }),
-        );
-
-        setBoard(boardData);
-        setLists(listsWithCards);
-      } catch (error) {
-        setError("Unable to load this board. Please try again.");
-      } finally {
-        setLoading(false);
-      }
+    return () => {
+      dispatch(clearBoard());
     };
-
-    fetchBoardData();
-  }, [boardId]);
+  }, [dispatch, boardId]);
 
   const handleCreateList = async (listName) => {
-    setCreatingList(true);
-
     try {
-      const newList = await createList(boardId, listName);
-
-      setLists((prevLists) => [...prevLists, newList]);
+      const newList = await dispatch(
+        addList({ boardId, name: listName }),
+      ).unwrap();
 
       message.success("List created successfully!");
 
@@ -73,43 +61,22 @@ function BoardPage() {
       message.error("Unable to create list. Please try again.");
 
       return false;
-    } finally {
-      setCreatingList(false);
     }
   };
 
   const handleArchiveList = async (listId) => {
-    setArchivingListId(listId);
-
     try {
-      await archiveList(listId);
-
-      setLists((prevLists) => prevLists.filter((list) => list.id !== listId));
+      await dispatch(archiveBoardList(listId)).unwrap();
 
       message.success("List archived successfully!");
     } catch (error) {
       message.error("Unable to archive list. Please try again.");
-    } finally {
-      setArchivingListId(null);
     }
   };
 
   const handleCreateCard = async (listId, cardName) => {
-    setCreatingCardListId(listId);
-
     try {
-      const newCard = await createCard(listId, cardName);
-
-      setLists((prevLists) =>
-        prevLists.map((list) =>
-          list.id === listId
-            ? {
-                ...list,
-                cards: [...(list.cards || []), newCard],
-              }
-            : list,
-        ),
-      );
+      await dispatch(addCard({ listId, name: cardName })).unwrap();
 
       message.success("Card created successfully!");
 
@@ -118,33 +85,16 @@ function BoardPage() {
       message.error("Unable to create card. Please try again.");
 
       return false;
-    } finally {
-      setCreatingCardListId(null);
     }
   };
 
   const handleDeleteCard = async (listId, cardId) => {
-    setDeletingCardId(cardId);
-
     try {
-      await deleteCard(cardId);
-
-      setLists((prevLists) =>
-        prevLists.map((list) =>
-          list.id === listId
-            ? {
-                ...list,
-                cards: list.cards.filter((card) => card.id !== cardId),
-              }
-            : list,
-        ),
-      );
+      await dispatch(removeCard({ listId, cardId })).unwrap();
 
       message.success("Card deleted successfully!");
     } catch (error) {
       message.error("Unable to delete card. Please try again.");
-    } finally {
-      setDeletingCardId(null);
     }
   };
 
@@ -170,7 +120,7 @@ function BoardPage() {
   return (
     <>
       <title>{board.name}</title>
-      <div style={{ padding: "24px" }}>
+      <div style={{ padding: "24px", background: "#e5e7eb", height: "100vh" }}>
         <Title level={2}>{board.name}</Title>
 
         {lists.length === 0 ? (

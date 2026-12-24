@@ -38,6 +38,7 @@ export default function CardItem({ card, onDelete, deleting, onClick }) {
             event?.stopPropagation();
             onDelete(card.id);
           }}
+          onCancel={(event) => event?.stopPropagation()}
           okText="Delete"
           cancelText="Cancel"
           okButtonProps={{ danger: true }}

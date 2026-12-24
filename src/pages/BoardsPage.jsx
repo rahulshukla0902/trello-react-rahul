@@ -1,52 +1,36 @@
 import { useEffect, useState } from "react";
 import { Typography, Spin, Alert, Empty, Button, message } from "antd";
 import { PlusOutlined } from "@ant-design/icons";
-
-import { getBoards, createBoard } from "../api/boardApi";
 import BoardGrid from "../components/boards/BoardGrid";
 import CreateBoardModal from "../components/boards/CreateBoardModal";
+import { useDispatch, useSelector } from "react-redux";
+import { addBoard, fetchBoards } from "../redux/slices/boardsSlice";
 
 const { Title } = Typography;
 
 function BoardsPage() {
-  const [boards, setBoards] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
+  const dispatch = useDispatch();
+
+  const { boards, error, loading, creating } = useSelector(
+    (state) => state.boards,
+  );
+
   const [modalOpen, setModalOpen] = useState(false);
-  const [creating, setCreating] = useState(false);
 
   useEffect(() => {
-    const fetchBoards = async () => {
-      try {
-        const data = await getBoards();
-        setBoards(data);
-      } catch (error) {
-        setError("Unable to fetch boards. Please try again.");
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchBoards();
-  }, []);
+    dispatch(fetchBoards());
+  }, [dispatch]);
 
   const handleCreateBoard = async (boardData) => {
-    setCreating(true);
-
     try {
-      const newBoard = await createBoard(boardData);
-
-      setBoards((prevBoards) => [...prevBoards, newBoard]);
+      await dispatch(addBoard(boardData)).unwrap();
 
       message.success("Board created successfully!");
 
       return true;
     } catch (error) {
       message.error("Unable to create board. Please try again.");
-
       return false;
-    } finally {
-      setCreating(false);
     }
   };
 
@@ -61,7 +45,7 @@ function BoardsPage() {
   return (
     <>
       <title>Home</title>
-      <div style={{ padding: "24px" }}>
+      <div style={{ padding: "24px", background: "#f3f4f6", height: "88vh" }}>
         <div
           style={{
             display: "flex",
